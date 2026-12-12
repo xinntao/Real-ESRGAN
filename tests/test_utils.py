@@ -1,7 +1,23 @@
+from unittest.mock import Mock
+
 import numpy as np
+import pytest
+import torch
 from basicsr.archs.rrdbnet_arch import RRDBNet
 
 from realesrgan.utils import RealESRGANer
+
+
+def test_tile_failure_propagates():
+    restorer = RealESRGANer.__new__(RealESRGANer)
+    restorer.scale = 1
+    restorer.tile_size = 2
+    restorer.tile_pad = 0
+    restorer.img = torch.zeros(1, 3, 2, 4)
+    restorer.model = Mock(side_effect=[torch.ones(1, 3, 2, 2), RuntimeError('second tile failed')])
+
+    with pytest.raises(RuntimeError, match='second tile failed'):
+        restorer.tile_process()
 
 
 def test_realesrganer():
