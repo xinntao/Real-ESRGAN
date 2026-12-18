@@ -54,7 +54,7 @@ class RealESRGANer():
         if isinstance(model_path, list):
             # dni
             assert len(model_path) == len(dni_weight), 'model_path and dni_weight should have the save length.'
-            loadnet = self.dni(model_path[0], model_path[1], dni_weight)
+            loadnet = self.dni(model_path[0], model_path[1], dni_weight, key=None)
         else:
             # if the model_path starts with https, it will first download models to the folder: weights
             if model_path.startswith('https://'):
@@ -81,8 +81,11 @@ class RealESRGANer():
         """
         net_a = torch.load(net_a, map_location=torch.device(loc))
         net_b = torch.load(net_b, map_location=torch.device(loc))
-        for k, v_a in net_a[key].items():
-            net_a[key][k] = dni_weight[0] * v_a + dni_weight[1] * net_b[key][k]
+        # Use the same weights as standalone inference for each checkpoint.
+        key_a = key if key is not None else ('params_ema' if 'params_ema' in net_a else 'params')
+        key_b = key if key is not None else ('params_ema' if 'params_ema' in net_b else 'params')
+        for k, v_a in net_a[key_a].items():
+            net_a[key_a][k] = dni_weight[0] * v_a + dni_weight[1] * net_b[key_b][k]
         return net_a
 
     def pre_process(self, img):
